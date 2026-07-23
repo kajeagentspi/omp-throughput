@@ -1,0 +1,28 @@
+{
+  "name": "omp-throughput",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Live throughput (TPS) meter for omp — main session and task subagents",
+  "license": "MIT",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "omp",
+    "tps",
+    "throughput",
+    "subagents"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": ">=3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  }
+}
