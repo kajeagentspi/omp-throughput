@@ -131,19 +131,19 @@ render("throughput-idle.png", [header_idle()])
 # 2) main streaming
 render("throughput-main.png", [
     header_live(active=1, streaming=1, total_tps=76, total_tok=502),
-    wrow("◐", ACCENT, "main", ACCENT, None, DIM, MODEL, gauge(76, 80), 76, "502"),
+    wrow("⠋", ACCENT, "main", ACCENT, None, DIM, MODEL, gauge(76, 80), 76, "502"),
 ])
 
 # 3) subagents running (header has history; mixed worker states)
 render("throughput-subagents.png", [
     header_live(active=3, streaming=2, total_tps=90, total_tok="1.7k", hist=[88, 72, 95, 60, 80, 70, 92, 65, 85, 75, 90, 77]),
-    wrow("◓", ACCENT, "IndexPools", ACCENT, "task", DIM, MODEL, gauge(42, 90), 42, "780"),
-    wrow("◑", ACCENT, "AuditEvents", TEXT, "scout", ACCENT, MODEL, gauge(31, 90), 31, "410"),
+    wrow("⠴", ACCENT, "IndexPools", ACCENT, "task", DIM, MODEL, gauge(42, 90), 42, "780"),
+    wrow("⠸", ACCENT, "AuditEvents", TEXT, "scout", ACCENT, MODEL, gauge(31, 90), 31, "410"),
     wrow("✓", OK, "RenderPreview", DIM, "design", WARN, MODEL, None, 51, "492", phase_label="done"),
 ])
 
 # 4) pi (vanilla) — main only, no subagent rows / badges
 render("throughput-pi.png", [
     header_live(active=1, streaming=1, total_tps=68, total_tok="1.1k", hist=[95, 60, 80, 72, 88, 65, 90, 70, 82, 68]),
-    wrow("◐", ACCENT, "main", ACCENT, None, DIM, MODEL, gauge(68, 95), 68, "1.1k"),
+    wrow("⠙", ACCENT, "main", ACCENT, None, DIM, MODEL, gauge(68, 95), 68, "1.1k"),
 ])

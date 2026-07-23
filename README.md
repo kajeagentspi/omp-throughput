@@ -21,29 +21,23 @@ TPS history, and one row per running task subagent.
 
 The panel has one header line (the session summary) and one row per active participant.
 
-**Idle, no history yet** (a fresh session, nothing streamed yet):
+**Idle** — a fresh session, nothing streamed yet:
 
-```
- Throughput · 0 active · 0 streaming · 0.0 tps total · 0 tok
-```
+![omp-throughput idle](https://raw.githubusercontent.com/kajeagentspi/omp-throughput/main/docs/img/throughput-idle.png)
 
-**Main agent streaming** — header shows live aggregates, the `main` row shows a live gauge:
+**Main agent streaming** — the header carries live aggregates and the `main` row shows a live gauge:
 
-```
- Throughput · 1 active · 1 streaming · 76 tps total · 502 tok
- ⠋ main   zai/glm-5.2:max   ▕█████████▏ 76 tps · 502 tok
-```
+![omp-throughput main streaming](https://raw.githubusercontent.com/kajeagentspi/omp-throughput/main/docs/img/throughput-main.png)
 
-**Main idle, task subagents running** — the header carries the session fingerprint
-(sparkline of the last 12 completed responses + mean μ + p95), and each worker gets a row
-with its agent-type badge and live gauge:
+**Task subagents running** — once the main agent has completed at least one response the header
+carries the session fingerprint (sparkline of the last 12 completed responses + mean μ + p95),
+and each worker gets a row with its agent-type badge and live gauge:
 
-```
- Throughput ··········█▁ 75 tps · μ 77 · p95 80 · 3 active · 2 streaming · 90 tps total · 1.7k tok
- ⠴ IndexPools     task      zai/glm-5.2:max   ▕█████████▏ 42 tps · 780 tok
- ⠸ AuditEvents    scout     zai/glm-5.2:max   ▕██████▍··▏ 31 tps · 410 tok
- ✓ RenderPreview  design    zai/glm-5.2:max   done · 51 tps · 492 tok
-```
+![omp-throughput subagents running](https://raw.githubusercontent.com/kajeagentspi/omp-throughput/main/docs/img/throughput-subagents.png)
+
+**On vanilla pi** — main-agent panel only (no subagent rows or badges):
+
+![omp-throughput on vanilla pi](https://raw.githubusercontent.com/kajeagentspi/omp-throughput/main/docs/img/throughput-pi.png)
 
 ### Row anatomy
 
@@ -72,32 +66,34 @@ The sparkline / μ / p95 group appears only once the main agent has completed at
 
 ## Install
 
-The package declares its entry point through the standard pi extension manifest:
-
-```json
-{ "pi": { "extensions": ["./extensions"] } }
-```
-
-omp discovers extensions through this `pi.extensions` field by scanning its plugin `node_modules`.
-
-**omp** — clone this repo and link it into omp's plugin source so the loader finds it:
+**omp** (recommended):
 
 ```bash
-git clone git@github.com:kajeagentspi/omp-throughput.git ~/git/omp-throughput
-ln -s ~/git/omp-throughput ~/.omp/agent/plugins/omp-throughput
-ln -s ~/git/omp-throughput ~/.omp/plugins/node_modules/omp-throughput
+omp plugin install omp-throughput
 ```
 
 Restart omp (or run `/reload`) and confirm:
 
 ```bash
-omp plugin list      # shows omp-throughput, enabled
-omp plugin doctor    # status ok
+omp plugin list      # → omp-throughput, enabled
+omp plugin doctor    # → plugin:omp-throughput  ok
 ```
 
-**pi (vanilla)** — install the package wherever your pi distribution scans for plugins
-(the plugin `node_modules` directory). The extension requires
-`@earendil-works/pi-coding-agent` >= 3.0.0 as an optional peer dependency.
+**Vanilla pi** — install the package into the plugin `node_modules` your pi distribution scans:
+
+```bash
+npm install omp-throughput
+```
+
+The extension requires `@earendil-works/pi-coding-agent` >= 3.0.0 as an optional peer dependency
+(omp provides it; vanilla pi already has it).
+
+**From source / dev:**
+
+```bash
+git clone git@github.com:kajeagentspi/omp-throughput.git
+omp plugin link ./omp-throughput
+```
 
 ---
 
@@ -133,6 +129,10 @@ bootstraps from the first 64 samples (exact p95 over the buffer) and then stream
 omp-throughput/
 ├── extensions/
 │   └── throughput.ts     # the extension (single file, ~700 lines)
+├── docs/
+│   ├── img/              # README screenshots
+│   └── render_shots.py   # regenerates the screenshots
+├── LICENSE
 ├── package.json
 └── README.md
 ```

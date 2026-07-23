@@ -1,7 +1,20 @@
 {
   "name": "omp-throughput",
-  "version": "0.1.0",
-  "private": true,
+  "version": "1.0.0",
+  "author": "kajeagentspi",
+  "homepage": "https://github.com/kajeagentspi/omp-throughput#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kajeagentspi/omp-throughput.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kajeagentspi/omp-throughput/issues"
+  },
+  "files": [
+    "extensions",
+    "README.md",
+    "LICENSE"
+  ],
   "description": "Live throughput (TPS) meter for omp — main session and task subagents",
   "license": "MIT",
   "keywords": [
