@@ -69,7 +69,7 @@ The sparkline / μ / p95 group appears only once the main agent has completed at
 **omp** (recommended):
 
 ```bash
-omp plugin install omp-throughput
+omp install omp-throughput
 ```
 
 Restart omp (or run `/reload`) and confirm:
@@ -79,20 +79,20 @@ omp plugin list      # → omp-throughput, enabled
 omp plugin doctor    # → plugin:omp-throughput  ok
 ```
 
-**Vanilla pi** — install the package into the plugin `node_modules` your pi distribution scans:
+**Vanilla pi:**
 
 ```bash
-npm install omp-throughput
+pi install npm:omp-throughput
 ```
 
-The extension requires `@earendil-works/pi-coding-agent` >= 3.0.0 as an optional peer dependency
-(omp provides it; vanilla pi already has it).
+Confirm with `pi list`. The extension requires `@earendil-works/pi-coding-agent` >= 3.0.0 as an optional peer dependency (both omp and pi already provide it).
 
 **From source / dev:**
 
 ```bash
 git clone git@github.com:kajeagentspi/omp-throughput.git
-omp plugin link ./omp-throughput
+omp plugin link ./omp-throughput     # omp — live symlink for development
+pi install ./omp-throughput          # vanilla pi
 ```
 
 ---
