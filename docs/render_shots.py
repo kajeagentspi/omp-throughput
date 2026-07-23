@@ -106,6 +106,34 @@ def wrow(icon, icon_col, name, name_col, badg, badg_col, model, gauge_segs, rate
 
 MODEL = "zai/glm-5.2:max"
 
+_ASC, _DESC = font.getmetrics()
+_EM_H = _ASC + _DESC
+
+def _draw_braille(d, x, y, code, col):
+    """Draw a braille pattern (U+2800..U+28FF) as a 2x4 dot grid."""
+    cols = [x + 0.27 * cw, x + 0.62 * cw]
+    rows = [y + _EM_H * 0.16, y + _EM_H * 0.40, y + _EM_H * 0.64, y + _EM_H * 0.88]
+    pos = {1: (0, 0), 2: (0, 1), 3: (0, 2), 4: (1, 0), 5: (1, 1), 6: (1, 2), 7: (0, 3), 8: (1, 3)}
+    bits = code - 0x2800
+    r = max(1.0, 0.15 * cw)
+    for i in range(8):
+        if bits & (1 << i):
+            ci, ri = pos[i + 1]
+            cx, cy = cols[ci], rows[ri]
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col)
+
+def _draw_cell(d, x, y, ch_, col):
+    """Render one cell: braille as dots, block bars as rects, everything else via font."""
+    o = ord(ch_)
+    if 0x2800 <= o <= 0x28FF:
+        _draw_braille(d, x, y, o, col)
+    elif 0x2581 <= o <= 0x2588:          # lower blocks ▁..█
+        eighths = o - 0x2580            # 1..8
+        h = _EM_H * eighths / 8
+        d.rectangle([x, y + _EM_H - h, x + cw, y + _EM_H], fill=col)
+    else:
+        d.text((x, y), ch_, font=font, fill=col)
+
 def render(name, lines):
     width = int(max(sum(len(t) for t, _ in ln) for ln in lines) * cw) + PAD * 2 * PX
     height = len(lines) * ch + PAD * 2 * PX
@@ -116,7 +144,7 @@ def render(name, lines):
         x = PAD * PX
         for text, col in ln:
             for ch_ in text:
-                d.text((x, y), ch_, font=font, fill=col)
+                _draw_cell(d, x, y, ch_, col)
                 x += cw
         y += ch
     # downscale for anti-aliasing
