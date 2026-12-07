@@ -530,6 +530,8 @@ export default function throughput(pi: ExtensionAPI): void {
 		if (workers.length > shownWorkers.length) {
 			lines.push(theme.fg("dim", `  … ${workers.length - shownWorkers.length} more workers`));
 		}
+		// Text drops whitespace-only lines, so a themed space is the smallest invisible row.
+		if (lines.length === 1) lines.push(theme.fg("dim", " "));
 		ctx.ui.setWidget("throughput-workers", lines, { placement: "aboveEditor" });
 	}
 
