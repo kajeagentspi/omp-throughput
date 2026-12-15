@@ -624,7 +624,7 @@ export default function throughput(pi: ExtensionAPI): void {
 	pi.on("message_update", (event, ctx) => {
 		if (event.message.role !== "assistant") return;
 		const delta = event.assistantMessageEvent;
-		if (delta.type !== "text_delta" && delta.type !== "thinking_delta") return;
+		if (delta.type !== "text_delta" && delta.type !== "thinking_delta" && delta.type !== "toolcall_delta") return;
 		if (!delta.delta) return;
 
 		const current = ensureState(ctx);
