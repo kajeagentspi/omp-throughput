@@ -15,7 +15,9 @@ interface SessionThroughput {
 	phase: SessionPhase;
 	toolName?: string;
 	messageStartedAt: number;
+	requestStartedAt: number;
 	firstTokenAt: number;
+	ttftMs: number | null;
 	messageChars: number;
 	messageTokens: number;
 	totalTokens: number;
@@ -82,6 +84,12 @@ function speedColor(theme: Theme, tps: number, text: string): string {
 	if (tps >= FAST_TPS) return theme.fg("success", text);
 	if (tps >= MEDIUM_TPS) return theme.fg("warning", text);
 	return theme.fg("error", text);
+}
+
+function formatDuration(ms: number): string {
+	if (ms < 0) return "—";
+	if (ms < 1_000) return `${Math.round(ms)}ms`;
+	return `${(ms / 1_000).toFixed(2)}s`;
 }
 
 function formatRate(tps: number): string {
@@ -331,6 +339,10 @@ export default function throughput(pi: ExtensionAPI): void {
 		mainStats.p95 = mainP95.quantile();
 	}
 
+	function ttftLabel(theme: Theme, s: SessionThroughput): string {
+		return theme.fg("dim", `⏱ ${s.ttftMs == null ? "—" : formatDuration(s.ttftMs)}`);
+	}
+
 	function removeCurrentState(): void {
 		if (!state) return;
 		registry.sessions.delete(state.sessionId);
@@ -359,7 +371,9 @@ export default function throughput(pi: ExtensionAPI): void {
 			thinkingLevel: String(pi.getThinkingLevel()),
 			phase: "waiting",
 			messageStartedAt: 0,
+			requestStartedAt: 0,
 			firstTokenAt: 0,
+			ttftMs: null,
 			messageChars: 0,
 			messageTokens: 0,
 			totalTokens: 0,
@@ -400,15 +414,15 @@ export default function throughput(pi: ExtensionAPI): void {
 			const tps = currentRate(main, timestamp);
 			const icon = theme.fg("accent", SPINNER[uiTick % SPINNER.length]);
 			const gauge = renderGauge(theme, tps, scale, WORKER_GAUGE_WIDTH);
-			const rate = speedColor(theme, tps, `${formatRate(tps)} tps`);
+			const rate = speedColor(theme, tps, `⚡ ${formatRate(tps)} tps`);
 			const tokens = formatTokens(main.messageTokens);
-			return `${icon} ${label}  ${badge}  ${model}  ${gauge} ${rate} ${dimSeparator} ${theme.fg("dim", `${tokens} tok`)}`;
+			return `${icon} ${label}  ${badge}  ${model}  ${gauge} ${rate} ${dimSeparator} ${ttftLabel(theme, main)} ${dimSeparator} ${theme.fg("dim", `${tokens} tok`)}`;
 		}
 
 		if (main.phase === "tool") {
 			const tool = truncate(main.toolName ?? "tool", 18);
 			const tokens = formatTokens(main.totalTokens);
-			return `${theme.fg("warning", "◇")} ${label}  ${badge}  ${model}  ${theme.fg("warning", tool)} ${dimSeparator} ${theme.fg("dim", `last ${formatRate(mainStats.last)} tps ${dimSeparator} ${tokens} tok`)}`;
+			return `${theme.fg("warning", "◇")} ${label}  ${badge}  ${model}  ${theme.fg("warning", tool)} ${dimSeparator} ${theme.fg("dim", `last ⚡ ${formatRate(mainStats.last)} tps`)} ${dimSeparator} ${ttftLabel(theme, main)} ${dimSeparator} ${theme.fg("dim", `${tokens} tok`)}`;
 		}
 
 		return undefined;
@@ -432,20 +446,20 @@ export default function throughput(pi: ExtensionAPI): void {
 			const tps = currentRate(worker, timestamp);
 			const icon = theme.fg("accent", SPINNER[uiTick % SPINNER.length]);
 			const gauge = renderGauge(theme, tps, scale, WORKER_GAUGE_WIDTH);
-			const rate = speedColor(theme, tps, `${formatRate(tps)} tps`);
-			return `${icon} ${theme.fg("accent", label)}  ${badge}  ${theme.fg("dim", model)}  ${gauge} ${rate} ${dimSeparator} ${theme.fg("dim", `${totalTokens} tok`)}`;
+			const rate = speedColor(theme, tps, `⚡ ${formatRate(tps)} tps`);
+			return `${icon} ${theme.fg("accent", label)}  ${badge}  ${theme.fg("dim", model)}  ${gauge} ${rate} ${dimSeparator} ${ttftLabel(theme, worker)} ${dimSeparator} ${theme.fg("dim", `${totalTokens} tok`)}`;
 		}
 
 		if (worker.phase === "tool") {
 			const tool = truncate(worker.toolName ?? "tool", 18);
-			return `${theme.fg("warning", "◇")} ${label}  ${badge}  ${theme.fg("dim", model)}  ${theme.fg("warning", tool)} ${dimSeparator} ${theme.fg("dim", `last ${formatRate(worker.tps)} tps ${dimSeparator} ${totalTokens} tok`)}`;
+			return `${theme.fg("warning", "◇")} ${label}  ${badge}  ${theme.fg("dim", model)}  ${theme.fg("warning", tool)} ${dimSeparator} ${theme.fg("dim", `last ⚡ ${formatRate(worker.tps)} tps`)} ${dimSeparator} ${ttftLabel(theme, worker)} ${dimSeparator} ${theme.fg("dim", `${totalTokens} tok`)}`;
 		}
 
 		if (worker.phase === "complete") {
-			return `${theme.fg("success", "✓")} ${theme.fg("dim", label)}  ${badge}  ${theme.fg("dim", model)}  ${theme.fg("dim", `done ${dimSeparator} ${formatRate(worker.tps)} tps ${dimSeparator} ${totalTokens} tok`)}`;
+			return `${theme.fg("success", "✓")} ${theme.fg("dim", label)}  ${badge}  ${theme.fg("dim", model)}  ${theme.fg("dim", `done ${dimSeparator} ⚡ ${formatRate(worker.tps)} tps`)} ${dimSeparator} ${ttftLabel(theme, worker)} ${dimSeparator} ${theme.fg("dim", `${totalTokens} tok`)}`;
 		}
 
-		return `${theme.fg("dim", "·")} ${label}  ${badge}  ${theme.fg("dim", model)}  ${theme.fg("dim", `waiting ${dimSeparator} last ${formatRate(worker.tps)} tps ${dimSeparator} ${totalTokens} tok`)}`;
+		return `${theme.fg("dim", "·")} ${label}  ${badge}  ${theme.fg("dim", model)}  ${theme.fg("dim", `waiting ${dimSeparator} last ⚡ ${formatRate(worker.tps)} tps`)} ${dimSeparator} ${ttftLabel(theme, worker)} ${dimSeparator} ${theme.fg("dim", `${totalTokens} tok`)}`;
 	}
 
 	function renderPanel(ctx: ExtensionContext): void {
@@ -530,6 +544,8 @@ export default function throughput(pi: ExtensionAPI): void {
 		if (workers.length > shownWorkers.length) {
 			lines.push(theme.fg("dim", `  … ${workers.length - shownWorkers.length} more workers`));
 		}
+		// Text drops whitespace-only lines, so a themed space is the smallest invisible row.
+		if (lines.length === 1) lines.push(theme.fg("dim", " "));
 		ctx.ui.setWidget("throughput-workers", lines, { placement: "aboveEditor" });
 	}
 
@@ -567,6 +583,13 @@ export default function throughput(pi: ExtensionAPI): void {
 		}
 	});
 
+	pi.on("before_provider_request", (_event, ctx) => {
+		const current = ensureState(ctx);
+		current.requestStartedAt = Date.now();
+		current.ttftMs = null;
+		current.updatedAt = current.requestStartedAt;
+	});
+
 	pi.on("agent_start", (_event, ctx) => {
 		const current = ensureState(ctx);
 		current.phase = "waiting";
@@ -586,6 +609,10 @@ export default function throughput(pi: ExtensionAPI): void {
 		current.phase = "streaming";
 		current.toolName = undefined;
 		current.messageStartedAt = timestamp;
+		if (current.requestStartedAt === 0) {
+			current.requestStartedAt = timestamp;
+			current.ttftMs = null;
+		}
 		current.firstTokenAt = 0;
 		current.messageChars = 0;
 		current.messageTokens = 0;
@@ -602,7 +629,10 @@ export default function throughput(pi: ExtensionAPI): void {
 
 		const current = ensureState(ctx);
 		const timestamp = Date.now();
-		if (current.firstTokenAt === 0) current.firstTokenAt = timestamp;
+		if (current.firstTokenAt === 0) {
+			current.firstTokenAt = timestamp;
+			if (current.requestStartedAt > 0) current.ttftMs = Math.max(0, timestamp - current.requestStartedAt);
+		}
 		current.messageChars += delta.delta.length;
 		current.messageTokens = outputTokens(event.message) ?? estimateTokens(current.messageChars);
 		const elapsedSeconds = (timestamp - current.firstTokenAt) / 1_000;
@@ -619,6 +649,10 @@ export default function throughput(pi: ExtensionAPI): void {
 		const reference = current.firstTokenAt || current.messageStartedAt;
 		const elapsedSeconds = (timestamp - reference) / 1_000;
 		current.messageTokens = tokens;
+		if (current.ttftMs == null && current.requestStartedAt > 0 && current.firstTokenAt > 0) {
+			current.ttftMs = Math.max(0, current.firstTokenAt - current.requestStartedAt);
+		}
+		current.requestStartedAt = 0;
 		current.tps = elapsedSeconds >= 0.1 && tokens > 0 ? tokens / elapsedSeconds : 0;
 		current.totalTokens += tokens;
 		current.messageOpen = false;
